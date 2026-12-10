@@ -1,0 +1,196 @@
+// Fena Orders module - data model.
+// Customer/Product models mirror the structures supplied in the assessment brief.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Currency {
+  GBP
+  EUR
+}
+
+enum Category {
+  furniture
+  electronics
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  EXPIRED
+  REFUNDED
+}
+
+/// Collection state for the order as a whole. Kept separate from OrderStatus so
+/// the order lifecycle (created / completed / cancelled) and the payment
+/// lifecycle (unpaid / paid / expired / refunded) can be reported independently.
+enum PaymentStatus {
+  UNPAID
+  FAILED
+  PAID
+  EXPIRED
+  REFUNDED
+}
+
+enum PaymentOutcome {
+  SUCCESS
+  FAILURE
+}
+
+enum PaymentAttemptType {
+  CHARGE
+  REFUND
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+/// Reference data for the countries we deliver to. VAT is a property of the
+/// country (not a constant in code), so rates can change without a deploy.
+/// `active` controls which countries can currently place orders.
+model Country {
+  code      String     @id
+  name      String
+  /// Standard VAT rate in basis points (2000 = 20.00%).
+  vatRateBp Int
+  active    Boolean    @default(true)
+  customers Customer[]
+  orders    Order[]
+
+  @@map("countries")
+}
+
+model Customer {
+  id                   String           @id
+  name                 String
+  email                String           @unique
+  deliveryCountry      String
+  orderCurrency        Currency
+  completedOrdersCount Int              @default(0)
+  abandonedOrdersCount Int              @default(0)
+  country              Country          @relation(fields: [deliveryCountry], references: [code])
+  coupons              DiscountCoupon[]
+  orders               Order[]
+
+  @@map("customers")
+}
+
+model DiscountCoupon {
+  id                 String    @id @default(uuid())
+  customerId         String
+  code               String
+  expired            Boolean   @default(false)
+  discountPercentage Int
+  category           Category?
+  usedAt             DateTime?
+  customer           Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, code])
+  @@map("discount_coupons")
+}
+
+model Product {
+  id                         String     @id
+  name                       String
+  shortDescription           String
+  inStock                    Int
+  allowSellingWhenOutOfStock Boolean    @default(false)
+  category                   Category?
+  priceGbpMinor              Int?
+  priceEurMinor              Int?
+  orderItems                 OrderItem[]
+
+  @@map("products")
+}
+
+model Order {
+  id                 String           @id @default(uuid())
+  number             String           @unique
+  customerId         String
+  email              String
+  deliveryCountry    String
+  currency           Currency
+  status             OrderStatus      @default(PENDING)
+  paymentStatus      PaymentStatus    @default(UNPAID)
+  couponCode         String?
+  discountPercentage Int?
+  subtotalMinor      Int
+  discountMinor      Int
+  vatMinor           Int
+  totalMinor         Int
+  vatRateBp          Int
+  expiresAt          DateTime
+  paidAt             DateTime?
+  refundedAt         DateTime?
+  createdAt          DateTime         @default(now())
+  customer           Customer         @relation(fields: [customerId], references: [id])
+  country            Country          @relation(fields: [deliveryCountry], references: [code])
+  items              OrderItem[]
+  payments           PaymentAttempt[]
+  notifications      Notification[]
+
+  @@index([status, expiresAt])
+  @@index([customerId, createdAt])
+  @@index([status, paymentStatus])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                String   @id @default(uuid())
+  orderId           String
+  productId         String
+  name              String
+  category          Category?
+  quantity          Int
+  unitPriceMinor    Int
+  lineSubtotalMinor Int
+  lineDiscountMinor Int
+  vatRateBp         Int
+  lineVatMinor      Int
+  lineTotalMinor    Int
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([productId])
+  @@map("order_items")
+}
+
+model PaymentAttempt {
+  id             String              @id @default(uuid())
+  orderId        String
+  // CHARGE = money taken (or attempted), REFUND = money returned.
+  type           PaymentAttemptType  @default(CHARGE)
+  outcome        PaymentOutcome
+  idempotencyKey String?
+  failureReason  String?
+  createdAt      DateTime            @default(now())
+  order          Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, idempotencyKey])
+  @@index([orderId, createdAt])
+  @@map("payment_attempts")
+}
+
+model Notification {
+  id         String             @id @default(uuid())
+  orderId    String
+  type       String
+  status     NotificationStatus @default(QUEUED)
+  attempts   Int                @default(0)
+  lastError  String?
+  enqueuedAt DateTime           @default(now())
+  sentAt     DateTime?
+  order      Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status, enqueuedAt])
+  @@map("notifications")
+}

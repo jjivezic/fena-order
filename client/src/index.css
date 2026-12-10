@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+  body {
+    @apply min-h-screen;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  }
+  .btn-secondary {
+    @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-100;
+  }
+  /* Add-to-cart: visible on a white card without competing with the solid
+     checkout button, which stays the only fully saturated control on the page. */
+  .btn-add {
+    @apply btn border border-brand-200 bg-brand-50 font-semibold text-brand-700 hover:border-brand-300 hover:bg-brand-100;
+  }
+  /* Colour carries meaning, so the same action always looks the same:
+     brand = proceed (checkout, place order), emerald = take money (pay),
+     amber = simulate a failure, rose = give money back (refund) or remove. */
+  .btn-success {
+    @apply btn bg-emerald-600 text-white hover:bg-emerald-700;
+  }
+  .btn-warning {
+    @apply btn border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100;
+  }
+  .btn-danger {
+    @apply btn bg-rose-600 text-white hover:bg-rose-700;
+  }
+  .btn-remove {
+    @apply rounded px-1 py-1 text-xs font-medium text-slate-500 transition hover:text-rose-600;
+  }
+  .input {
+    @apply w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+  }
+  .label {
+    @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+  .table-base {
+    @apply w-full border-collapse text-left text-sm;
+  }
+  .table-base th {
+    @apply border-b border-slate-200 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+  .table-base td {
+    @apply border-b border-slate-100 px-3 py-2 align-top;
+  }
+}
+
+@layer components {
+  .qty-btn {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-base hover:bg-slate-100 sm:h-8 sm:w-8;
+  }
+  .section-title {
+    @apply text-sm font-semibold uppercase tracking-wide text-slate-500;
+  }
+  /* Below sm: table rows become stacked cards, cells show their data-label. */
+  .stack-table thead {
+    @apply hidden sm:table-header-group;
+  }
+  .stack-table {
+    @apply block sm:table;
+  }
+  .stack-table tbody {
+    @apply block sm:table-row-group;
+  }
+  .stack-table tr {
+    @apply mb-3 block rounded-lg border border-slate-200 p-3 sm:mb-0 sm:table-row sm:rounded-none sm:border-0 sm:p-0;
+  }
+  /*
+   * `sm:text-left` is the default for a data cell; numeric columns opt into right
+   * alignment through `td.num`. The `.num` rule must stay in this layer: a plain
+   * `sm:text-right` utility (0,1,0) would lose to `.stack-table td` (0,1,1).
+   */
+  .stack-table td {
+    @apply flex items-baseline justify-between gap-3 border-0 px-0 py-1 text-right sm:table-cell sm:text-left sm:border-b sm:border-slate-100 sm:px-3 sm:py-2;
+  }
+  .stack-table td.num {
+    @apply sm:text-right;
+  }
+  .stack-table td[data-label]::before {
+    content: attr(data-label);
+    @apply text-left text-xs font-semibold uppercase tracking-wide text-slate-500 sm:hidden;
+  }
+  .stack-table td.cell-title {
+    @apply justify-start text-left;
+  }
+}
